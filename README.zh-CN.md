@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/craftsail/craftsail-radar/releases/latest"><b>下载 macOS 版</b></a>
+  <a href="https://github.com/craftsail/craftsail-radar/releases/latest"><b>下载 macOS / Windows 版</b></a>
   ·
   <a href="README.md">English</a> | 简体中文
 </p>
@@ -40,15 +40,30 @@ Radar 按你设定的监控项定期同步 YouTube、X、Reddit、TikTok、Insta
 
 ## 安装
 
-**系统要求**：macOS 12 Monterey 或更高版本，Apple 芯片或 Intel 均可。
+从[最新版本](https://github.com/craftsail/craftsail-radar/releases/latest)下载。
 
-1. 从[最新版本](https://github.com/craftsail/craftsail-radar/releases/latest)下载 `Radar-<版本号>-macos-universal.dmg`。
+### macOS
+
+**系统要求**：macOS 12 Monterey 或更高版本，Apple 芯片（M1 及更新）。
+
+1. 下载 `Radar-<版本号>-macos-arm64.dmg`。
 2. 打开后把 **radar** 拖进 **应用程序**。
 3. 从应用程序或启动台打开 Radar。
 
 Radar 经过 Apple 签名和公证，打开时不会出现安全警告。
 
-**升级**：下载新的 DMG，替换旧应用即可。数据原样保留；Radar 升级数据库前会先备份。
+### Windows（预览版）
+
+**系统要求**：Windows 10 或 11，64 位（x64），需要 Microsoft Edge WebView2 运行时（Windows 11 和较新的 Windows 10 已自带）。
+
+1. 下载 `Radar-<版本号>-windows-amd64.exe`，放到你想放的文件夹，例如 `C:\Users\<用户名>\Apps\Radar\`。
+2. 双击运行。exe 暂时没有代码签名，第一次运行时 Windows SmartScreen 可能拦截：点 **更多信息 → 仍要运行**。
+
+Windows 版是预览版：内置的 Claude Code 终端和复制图片到剪贴板暂不可用。
+
+### 升级
+
+下载新版本，替换旧的应用（或 exe）即可。数据原样保留；Radar 升级数据库前会先备份。
 
 ## 开始使用
 
@@ -81,7 +96,7 @@ Radar 经过 Apple 签名和公证，打开时不会出现安全警告。
 
 Radar 自带 MCP 服务器，Claude 可以读取你的数据、保存选题建议、把草稿写回 Radar。**设置 → 连接 Claude** 里有带正确路径的现成命令，可一键复制。
 
-**Claude Code**：运行一次：
+**Claude Code**：运行一次（Windows 上把路径换成你的 `radar.exe` 所在位置）：
 
 ```bash
 claude mcp add --scope user radar -- /Applications/radar.app/Contents/MacOS/radar mcp
@@ -112,13 +127,13 @@ Claude 可以读写选题建议和草稿，但**不能**删除数据、替你采
 ## 隐私与数据
 
 - 所有数据都只在你的 Mac 上。Radar 没有账号，也没有自己的服务器，只连接你添加的数据源；用助手聊天时还会连接你配置的模型服务。
-- API 密钥和 Apify token 存在 macOS 钥匙串里，不写入数据库。
-- 数据保存在 `~/Library/Application Support/radar/`。Radar 每天自动备份（保留 14 份），每次升级前也会备份；还可以在 **设置 → 通用** 里加一个第二备份位置，例如 iCloud 云盘里的文件夹。
+- API 密钥和 Apify token 存在 macOS 钥匙串（Windows 上是凭据管理器）里，不写入数据库。
+- 数据保存在 `~/Library/Application Support/radar/`（Windows 上是 `%AppData%\radar\`）。Radar 每天自动备份（保留 14 份），每次升级前也会备份；还可以在 **设置 → 通用** 里加一个第二备份位置，例如 iCloud 云盘里的文件夹。
 - 网络代理依次使用：Radar 设置里的代理、`HTTPS_PROXY` 环境变量、macOS 系统代理。
 
 ## 卸载
 
-把 `radar.app` 从应用程序里删掉即可。数据和备份仍保留在 `~/Library/Application Support/radar/`，不需要的话把这个文件夹也删掉。密钥可以在"钥匙串访问"里删除。
+把 `radar.app` 从应用程序里删掉即可（Windows 上删掉 `radar.exe`）。数据和备份仍保留在上面说的数据文件夹里，不需要的话把它也删掉。密钥可以在"钥匙串访问"（Windows 上是凭据管理器）里删除。
 
 ## 反馈
 

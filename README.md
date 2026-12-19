@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/craftsail/craftsail-radar/releases/latest"><b>Download for macOS</b></a>
+  <a href="https://github.com/craftsail/craftsail-radar/releases/latest"><b>Download for macOS and Windows</b></a>
   ·
   English | <a href="README.zh-CN.md">简体中文</a>
 </p>
@@ -42,15 +42,30 @@ Radar watches the sources you choose — YouTube, X, Reddit, TikTok, Instagram, 
 
 ## Install
 
-**Requirements:** macOS 12 Monterey or later, Apple silicon or Intel.
+Download from the [latest release](https://github.com/craftsail/craftsail-radar/releases/latest).
 
-1. Download `Radar-<version>-macos-universal.dmg` from the [latest release](https://github.com/craftsail/craftsail-radar/releases/latest).
+### macOS
+
+**Requirements:** macOS 12 Monterey or later on Apple silicon (M1 or newer).
+
+1. Download `Radar-<version>-macos-arm64.dmg`.
 2. Open it and drag **radar** into **Applications**.
 3. Open Radar from Applications or Launchpad.
 
 Radar is signed and notarized by Apple, so it opens without security warnings.
 
-**Updating:** download the new DMG and replace the app. Your data stays where it is; Radar backs up the database before upgrading it.
+### Windows (preview)
+
+**Requirements:** Windows 10 or 11, 64-bit (x64), with the Microsoft Edge WebView2 Runtime (built into Windows 11 and current Windows 10).
+
+1. Download `Radar-<version>-windows-amd64.exe` and put it in a folder of your choice, e.g. `C:\Users\<you>\Apps\Radar\`.
+2. Double-click it. The exe is not code-signed yet, so Windows SmartScreen may warn on first run: click **More info → Run anyway**.
+
+The Windows version is a preview: the built-in Claude Code terminal and copying images to the clipboard are not available yet.
+
+### Updating
+
+Download the new version and replace the old app (or exe). Your data stays where it is; Radar backs up the database before upgrading it.
 
 ## Getting started
 
@@ -83,7 +98,7 @@ Radar is signed and notarized by Apple, so it opens without security warnings.
 
 Radar includes an MCP server, so Claude can read your data, save topic proposals and write drafts back into Radar. **Settings → Connect Claude** shows ready-to-copy commands with the right paths.
 
-**Claude Code** — run once:
+**Claude Code** — run once (on Windows, use the path of your `radar.exe` instead):
 
 ```bash
 claude mcp add --scope user radar -- /Applications/radar.app/Contents/MacOS/radar mcp
@@ -114,13 +129,13 @@ Claude can read and write proposals and drafts. It cannot delete data, accept to
 ## Privacy and data
 
 - Everything stays on your Mac. Radar has no account and no server of its own; it only talks to the sources you add and, if you use the assistant chat, the model provider you configure.
-- API keys and the Apify token are stored in the macOS Keychain, never in the database.
-- Data lives in `~/Library/Application Support/radar/`. Radar backs it up daily (14 copies kept) and before every upgrade, and you can add a second backup location such as an iCloud Drive folder in **Settings → General**.
+- API keys and the Apify token are stored in the macOS Keychain (Windows Credential Manager on Windows), never in the database.
+- Data lives in `~/Library/Application Support/radar/` on macOS and `%AppData%\radar\` on Windows. Radar backs it up daily (14 copies kept) and before every upgrade, and you can add a second backup location such as an iCloud Drive folder in **Settings → General**.
 - Radar uses your proxy setting, `HTTPS_PROXY`, or the macOS system proxy, in that order.
 
 ## Uninstall
 
-Delete `radar.app` from Applications. Your data and backups stay in `~/Library/Application Support/radar/` — delete that folder too if you want them gone. Keys can be removed in Keychain Access.
+Delete `radar.app` from Applications (on Windows, delete `radar.exe`). Your data and backups stay in the data folder above — delete it too if you want them gone. Keys can be removed in Keychain Access (Credential Manager on Windows).
 
 ## Feedback
 
