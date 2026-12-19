@@ -55,8 +55,8 @@ Radar is signed and notarized by Apple, so it opens without security warnings.
 ## Getting started
 
 1. On first launch, set up a persona: what the account is about, who it is for, its tone.
-2. Add watches in **设置 → 监控源** (Settings → Sources), or click **添加推荐榜单** (Add recommended charts) to start with a curated set of free charts.
-3. Optional: add a YouTube API key and an Apify token in **设置 → 密钥** (Settings → Keys).
+2. Add watches in **Settings → Sources**, or click **Add recommended charts** to start with a curated set of free charts.
+3. Optional: add a YouTube API key and an Apify token in **Settings → Keys**.
 4. Press `H` any time for the in-app help center.
 
 <details>
@@ -65,7 +65,7 @@ Radar is signed and notarized by Apple, so it opens without security warnings.
 1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create a project.
 2. Go to **APIs & Services → Library**, find **YouTube Data API v3** and click **Enable**.
 3. Go to **APIs & Services → Credentials → Create credentials → API key** and copy it. Restricting the key to the YouTube Data API v3 is recommended.
-4. Paste it into Radar under **设置 → 密钥** (Settings → Keys).
+4. Paste it into Radar under **Settings → Keys**.
 
 </details>
 
@@ -74,14 +74,14 @@ Radar is signed and notarized by Apple, so it opens without security warnings.
 
 1. Sign up at [apify.com](https://apify.com). The free plan needs no credit card.
 2. In the [Apify Console](https://console.apify.com/), open **Settings → API & Integrations** and copy your **Personal API token**.
-3. Paste it into Radar under **设置 → 密钥** (Settings → Keys).
-4. In **设置 → 付费** (Settings → Paid), turn on paid sources, set a monthly budget and pick the sources you want.
+3. Paste it into Radar under **Settings → Keys**.
+4. In **Settings → Paid**, turn on paid sources, set a monthly budget and pick the sources you want.
 
 </details>
 
 ## Write with Claude
 
-Radar includes an MCP server, so Claude can read your data, save topic proposals and write drafts back into Radar. **设置 → 连接 Claude** (Settings → Connect Claude) shows ready-to-copy commands with the right paths.
+Radar includes an MCP server, so Claude can read your data, save topic proposals and write drafts back into Radar. **Settings → Connect Claude** shows ready-to-copy commands with the right paths.
 
 **Claude Code** — run once:
 
@@ -115,7 +115,7 @@ Claude can read and write proposals and drafts. It cannot delete data, accept to
 
 - Everything stays on your Mac. Radar has no account and no server of its own; it only talks to the sources you add and, if you use the assistant chat, the model provider you configure.
 - API keys and the Apify token are stored in the macOS Keychain, never in the database.
-- Data lives in `~/Library/Application Support/radar/`. Radar backs it up daily (14 copies kept) and before every upgrade, and you can add a second backup location such as an iCloud Drive folder in **设置 → 通用** (Settings → General).
+- Data lives in `~/Library/Application Support/radar/`. Radar backs it up daily (14 copies kept) and before every upgrade, and you can add a second backup location such as an iCloud Drive folder in **Settings → General**.
 - Radar uses your proxy setting, `HTTPS_PROXY`, or the macOS system proxy, in that order.
 
 ## Uninstall
