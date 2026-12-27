@@ -12,6 +12,8 @@
 <p align="center">
   <a href="https://github.com/craftsail/craftsail-radar/releases/latest"><b>下载 macOS / Windows 版</b></a>
   ·
+  <a href="#浏览器插件">浏览器插件</a>
+  ·
   <a href="README.md">English</a> | 简体中文
 </p>
 
@@ -44,9 +46,9 @@ Radar 按你设定的监控项定期同步 YouTube、X、Reddit、TikTok、Insta
 
 ### macOS
 
-**系统要求**：macOS 12 Monterey 或更高版本，Apple 芯片（M1 及更新）。
+**系统要求**：macOS 12 Monterey 或更高版本，Apple 芯片和 Intel 都支持。
 
-1. 下载 `Radar-<版本号>-macos-arm64.dmg`。
+1. 下载 `Radar-<版本号>-macos-universal.dmg`。
 2. 打开后把 **radar** 拖进 **应用程序**。
 3. 从应用程序或启动台打开 Radar。
 
@@ -63,11 +65,11 @@ Windows 版是预览版：内置的 Claude Code 终端和复制图片到剪贴�
 
 ### 升级
 
-下载新版本，替换旧的应用（或 exe）即可。数据原样保留；Radar 升级数据库前会先备份。
+Radar 会自动下载新版本，可以在 **设置 → 通用** 里关掉；也可以自己下载新版替换旧的应用（或 exe）。数据原样保留；Radar 升级数据库前会先备份。
 
 ## 开始使用
 
-1. 第一次打开时设置人设：这个账号做什么、给谁看、什么语气。
+1. 用 Google 或 GitHub 登录 craftsail，然后设置人设：这个账号做什么、给谁看、什么语气。
 2. 在 **设置 → 监控源** 里添加监控项，或点 **添加推荐榜单**，从一组精选的免费榜单开始。
 3. 可选：在 **设置 → 密钥** 里填 YouTube API 密钥和 Apify token。
 4. 随时按 `H` 打开应用内的帮助中心。
@@ -89,6 +91,42 @@ Windows 版是预览版：内置的 Claude Code 终端和复制图片到剪贴�
 2. 打开 [Apify Console](https://console.apify.com/) → **Settings → API & Integrations**，复制 **Personal API token**。
 3. 在 Radar 的 **设置 → 密钥** 里粘贴保存。
 4. 在 **设置 → 付费** 里开启付费数据源，设置月预算，勾选要用的数据源。
+
+</details>
+
+## 浏览器插件
+
+刷 X 时看出哪条帖子正在火，一键存成素材，管理想常互动的好友。支持 Chrome、Edge、Brave、Arc、Vivaldi，不装 Radar 也能用；装了 Radar，看过和收藏的帖子会直接存到这台电脑，不经过服务器。
+
+### 安装插件
+
+Radar 0.3.1 起自带插件：
+
+1. 在 Radar 打开 **设置 → 浏览器插件**，点 **安装**，会打开浏览器的扩展页和插件文件夹。
+2. 在扩展页打开「开发者模式」。
+3. 把 `craftsail-extension` 文件夹拖进扩展页。
+
+Radar 显示「已连接」就好了，再刷新一下已经打开的 X 页面。看过的帖子在「看热点 → 浏览过」，收藏的在「素材库」。
+
+后两步要自己做，因为浏览器不允许软件代装插件。文件夹别删，「开发者模式」别关，否则插件会停用。
+
+### 更新和卸载
+
+- **更新**：不用管。Radar 会带来新版，关掉所有 X 页面后插件自己换上。0.4.0 要按上面重新装一次。
+- **卸载**：在 `chrome://extensions` 移除 craftsail，再删掉个人文件夹里的 `craftsail-extension`。
+
+<details>
+<summary><b>不装 Radar，只装插件</b></summary>
+
+**Mac**：打开「终端」，粘贴这一行，按回车：
+
+```bash
+curl -fsSL https://github.com/craftsail/craftsail-radar/releases/download/extension/install.sh | bash
+```
+
+**Windows**：从[插件下载页](https://github.com/craftsail/craftsail-radar/releases/tag/extension)下载 `craftsail-extension.zip`，整个解压，双击 `install-windows.bat`。
+
+然后在 `chrome://extensions` 打开「开发者模式」，点「加载已解压的扩展程序」，选个人文件夹里的 `craftsail-extension`。更新时再做一遍，并点插件卡片上的刷新箭头。
 
 </details>
 
@@ -126,7 +164,9 @@ Claude 可以读写选题建议和草稿，但**不能**删除数据、替你采
 
 ## 隐私与数据
 
-- 所有数据都只在你的 Mac 上。Radar 没有账号，也没有自己的服务器，只连接你添加的数据源；用助手聊天时还会连接你配置的模型服务。
+- 你抓取的内容、素材和草稿都存在你的电脑上。Radar 连接你添加的数据源；用助手聊天时还会连接你配置的模型服务。
+- 使用 Radar 需要登录 craftsail。检查新版本和登录时，它会告诉 craftsail.com 一个随机安装编号、版本和系统，登录后还有你的账号，用来统计有多少台在用。你主动分享到 craftsail 的内容会公开。
+- 插件只读 X 页面上已经显示的内容，不读密码、Cookie 和私信，也不替你点赞、回复或关注。详见[隐私说明](https://craftsail.com/privacy/)。
 - API 密钥和 Apify token 存在 macOS 钥匙串（Windows 上是凭据管理器）里，不写入数据库。
 - 数据保存在 `~/Library/Application Support/radar/`（Windows 上是 `%AppData%\radar\`）。Radar 每天自动备份（保留 14 份），每次升级前也会备份；还可以在 **设置 → 通用** 里加一个第二备份位置，例如 iCloud 云盘里的文件夹。
 - 网络代理依次使用：Radar 设置里的代理、`HTTPS_PROXY` 环境变量、macOS 系统代理。

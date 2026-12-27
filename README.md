@@ -12,6 +12,8 @@
 <p align="center">
   <a href="https://github.com/craftsail/craftsail-radar/releases/latest"><b>Download for macOS and Windows</b></a>
   ·
+  <a href="#browser-extension">Browser extension</a>
+  ·
   English | <a href="README.zh-CN.md">简体中文</a>
 </p>
 
@@ -19,7 +21,7 @@
 
 Radar watches the sources you choose — YouTube, X, Reddit, TikTok, Instagram, RSS and dozens of trending charts — on a schedule, stores everything on your Mac, and ranks it so you see rising content early. Then the Claude you already use (Claude Code or Claude Desktop) reads Radar's data, proposes topics and writes drafts. You review, edit, copy and publish.
 
-> **Note:** the interface is currently in Simplified Chinese.
+The interface is in English and Simplified Chinese.
 
 ## Features
 
@@ -46,9 +48,9 @@ Download from the [latest release](https://github.com/craftsail/craftsail-radar/
 
 ### macOS
 
-**Requirements:** macOS 12 Monterey or later on Apple silicon (M1 or newer).
+**Requirements:** macOS 12 Monterey or later, on Apple silicon or Intel.
 
-1. Download `Radar-<version>-macos-arm64.dmg`.
+1. Download `Radar-<version>-macos-universal.dmg`.
 2. Open it and drag **radar** into **Applications**.
 3. Open Radar from Applications or Launchpad.
 
@@ -65,11 +67,11 @@ The Windows version is a preview: the built-in Claude Code terminal and copying 
 
 ### Updating
 
-Download the new version and replace the old app (or exe). Your data stays where it is; Radar backs up the database before upgrading it.
+Radar downloads new versions by itself; you can turn that off in **Settings → General**. Or download the new version and replace the old app (or exe). Your data stays where it is; Radar backs up the database before upgrading it.
 
 ## Getting started
 
-1. On first launch, set up a persona: what the account is about, who it is for, its tone.
+1. Sign in to craftsail with Google or GitHub, then set up a persona: what the account is about, who it is for, its tone.
 2. Add watches in **Settings → Sources**, or click **Add recommended charts** to start with a curated set of free charts.
 3. Optional: add a YouTube API key and an Apify token in **Settings → Keys**.
 4. Press `H` any time for the in-app help center.
@@ -91,6 +93,42 @@ Download the new version and replace the old app (or exe). Your data stays where
 2. In the [Apify Console](https://console.apify.com/), open **Settings → API & Integrations** and copy your **Personal API token**.
 3. Paste it into Radar under **Settings → Keys**.
 4. In **Settings → Paid**, turn on paid sources, set a monthly budget and pick the sources you want.
+
+</details>
+
+## Browser extension
+
+See which X posts are taking off, save them as material, and keep up with the people you want to talk to. It runs in Chrome, Edge, Brave, Arc and Vivaldi, with or without Radar. With Radar, the posts you see and save are kept on your computer, not on a server.
+
+### Install the extension
+
+It comes with Radar 0.3.1 and later:
+
+1. In Radar, open **Settings → Browser extension** and click **Install**. Your browser's extensions page and the extension's folder open.
+2. On that page, turn on **Developer mode**.
+3. Drag the `craftsail-extension` folder onto the page.
+
+Radar shows **Connected** when it works. Then reload the X pages you have open. Posts you have seen are under **Trending → Browsed**, saved ones in **Materials**.
+
+The last two steps are yours because browsers don't let an app add an extension. Keep the folder and leave Developer mode on, or the extension stops.
+
+### Update or remove it
+
+- **Update:** nothing to do. Radar brings new versions, and the extension switches over once your X pages are closed. Version 0.4.0 needs one more install as above.
+- **Remove:** remove craftsail in `chrome://extensions`, then delete the `craftsail-extension` folder in your home folder.
+
+<details>
+<summary><b>Install it without Radar</b></summary>
+
+**Mac:** paste this line into Terminal and press Enter:
+
+```bash
+curl -fsSL https://github.com/craftsail/craftsail-radar/releases/download/extension/install.sh | bash
+```
+
+**Windows:** download `craftsail-extension.zip` from the [extension's download page](https://github.com/craftsail/craftsail-radar/releases/tag/extension), unzip all of it, and double-click `install-windows.bat`.
+
+Then turn on **Developer mode** in `chrome://extensions`, click **Load unpacked** and pick `craftsail-extension` in your home folder. To update, do the same again and click the reload arrow on the extension's card.
 
 </details>
 
@@ -128,7 +166,9 @@ Claude can read and write proposals and drafts. It cannot delete data, accept to
 
 ## Privacy and data
 
-- Everything stays on your Mac. Radar has no account and no server of its own; it only talks to the sources you add and, if you use the assistant chat, the model provider you configure.
+- What you fetch, your materials and your drafts are stored on your computer. Radar talks to the sources you add and, if you use the assistant chat, the model provider you configure.
+- Radar needs you to sign in to craftsail. When it checks for updates and when you sign in, it tells craftsail.com a random install ID, its version and your system, plus your account once signed in, to count the installs in use. Anything you choose to share on craftsail is public.
+- The extension reads only what X already shows on the page. It doesn't read passwords, cookies or messages, and never likes, replies or follows for you. See [Privacy](https://craftsail.com/en/privacy/).
 - API keys and the Apify token are stored in the macOS Keychain (Windows Credential Manager on Windows), never in the database.
 - Data lives in `~/Library/Application Support/radar/` on macOS and `%AppData%\radar\` on Windows. Radar backs it up daily (14 copies kept) and before every upgrade, and you can add a second backup location such as an iCloud Drive folder in **Settings → General**.
 - Radar uses your proxy setting, `HTTPS_PROXY`, or the macOS system proxy, in that order.
