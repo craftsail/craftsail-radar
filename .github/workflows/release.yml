@@ -1,0 +1,225 @@
+# Builds Radar and publishes it here. Started by hand by the maintainers only:
+#   gh workflow run release.yml -R craftsail/craftsail-radar -f tag=v0.5.7
+# The tag is one of the source repository, which is private: it is fetched
+# with a read-only key. Without a tag it test-builds the source's main branch
+# as 0.0.0-ci.<run> and publishes nothing.
+#
+# Everything here is public, the logs and the files of a run too. So nothing
+# of the source is cached or attached, and there is no trigger that a pull
+# request or a fork could use.
+#
+# Secrets (this repository):
+#   SOURCE_KEY   read-only deploy key of craftsail/craftsail-radar-desktop
+#   MAC_CERT_P12_BASE64, MAC_CERT_PASSWORD, MAC_SIGN_IDENTITY   Developer ID certificate
+#   MAC_NOTARY_KEY_P8_BASE64, MAC_NOTARY_KEY_ID, MAC_NOTARY_ISSUER_ID   notarytool API key
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the source to build and publish, e.g. v0.5.7 (empty = test build, nothing published)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag }}
+  TARGETS: mac-universal,windows-amd64
+  SOURCE_REPO: craftsail/craftsail-radar-desktop
+  PUBLIC_REPO: craftsail/craftsail-radar
+
+jobs:
+  # Before spending a build on it.
+  preflight:
+    if: github.repository == 'craftsail/craftsail-radar'
+    runs-on: ubuntu-latest
+    steps:
+      - name: The signing secrets are here and the release is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MISSING: ${{ secrets.MAC_CERT_P12_BASE64 == '' && 'MAC_CERT_P12_BASE64 ' || '' }}${{ secrets.MAC_CERT_PASSWORD == '' && 'MAC_CERT_PASSWORD ' || '' }}${{ secrets.MAC_SIGN_IDENTITY == '' && 'MAC_SIGN_IDENTITY ' || '' }}${{ secrets.MAC_NOTARY_KEY_P8_BASE64 == '' && 'MAC_NOTARY_KEY_P8_BASE64 ' || '' }}${{ secrets.MAC_NOTARY_KEY_ID == '' && 'MAC_NOTARY_KEY_ID ' || '' }}${{ secrets.MAC_NOTARY_ISSUER_ID == '' && 'MAC_NOTARY_ISSUER_ID' || '' }}
+        run: |
+          if [ -n "$MISSING" ]; then echo "::error::missing secrets: $MISSING"; exit 1; fi
+          if [ -n "$TAG" ] && gh release view "$TAG" -R "$PUBLIC_REPO" >/dev/null 2>&1; then
+            echo "::error::release $TAG already exists; release a higher version"; exit 1
+          fi
+
+  # Windows opens, upgrades, backs up and restores its database differently.
+  windows:
+    if: github.repository == 'craftsail/craftsail-radar'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ env.TAG || 'main' }}
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: The database on Windows
+        run: |
+          mkdir -p frontend/dist && touch frontend/dist/index.html # the app embeds it
+          go test ./internal/backup ./internal/store
+          go test -run 'TestOpenData' .
+
+  build:
+    needs: [preflight, windows]
+    runs-on: macos-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ env.TAG || 'main' }}
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          persist-credentials: false
+      - id: v
+        name: Version
+        run: |
+          if [ -z "$TAG" ]; then
+            v="0.0.0-ci.$GITHUB_RUN_NUMBER"
+            echo "::notice::no tag: test build $v (nothing published)"
+          else
+            [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::tag $TAG is not vX.Y.Z"; exit 1; }
+            v="${TAG#v}"
+            # Radar and the browser extension it carries share one version.
+            ext=$(jq -r .version extension/manifest.json)
+            [ "$ext" = "${v%%-*}" ] || { echo "::error::extension/manifest.json is $ext, the tag is $TAG: set both to the same version"; exit 1; }
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install wails3
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+      - name: Frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Import the Developer ID certificate and the notary key
+        env:
+          MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          MAC_NOTARY_KEY_P8_BASE64: ${{ secrets.MAC_NOTARY_KEY_P8_BASE64 }}
+        run: |
+          if [ -z "$MAC_CERT_P12_BASE64" ] || [ -z "$MAC_NOTARY_KEY_P8_BASE64" ]; then
+            echo "::error::MAC_CERT_P12_BASE64 / MAC_NOTARY_KEY_P8_BASE64 secrets are missing"; exit 1
+          fi
+          kc="$RUNNER_TEMP/signing.keychain-db"
+          pw=$(openssl rand -hex 24)
+          security create-keychain -p "$pw" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          printf '%s' "$MAC_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$MAC_CERT_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pw" "$kc" > /dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          echo "MAC_SIGN_KEYCHAIN=$kc" >> "$GITHUB_ENV"
+          printf '%s' "$MAC_NOTARY_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+          echo "MAC_NOTARY_KEY_FILE=$RUNNER_TEMP/notary.p8" >> "$GITHUB_ENV"
+      - name: Build, sign and notarize
+        env:
+          MAC_SIGN_IDENTITY: ${{ secrets.MAC_SIGN_IDENTITY }}
+          MAC_NOTARY_KEY_ID: ${{ secrets.MAC_NOTARY_KEY_ID }}
+          MAC_NOTARY_ISSUER_ID: ${{ secrets.MAC_NOTARY_ISSUER_ID }}
+        run: scripts/release.sh "${{ steps.v.outputs.version }}" --targets "$TARGETS"
+      - name: Check the files
+        run: |
+          cd dist-release
+          shasum -a 256 -c SHA256SUMS.txt
+          app=radar.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' $app/Contents/Info.plist)" = "${{ steps.v.outputs.version }}"
+          codesign --verify --strict --verbose=2 $app
+          spctl --assess --type execute --verbose=2 $app
+          xcrun stapler validate Radar-*-macos-*.dmg
+          # The update package: an intact, stapled copy of the same app.
+          mkdir "$RUNNER_TEMP/update" && ditto -x -k Radar-*-macos-*-update.zip "$RUNNER_TEMP/update"
+          codesign --verify --deep --strict "$RUNNER_TEMP/update/$app"
+          xcrun stapler validate "$RUNNER_TEMP/update/$app"
+          test "$(jq -r .version update.json)" = "${{ steps.v.outputs.version }}"
+          file Radar-*-windows-*.exe | grep -q 'PE32+ executable (GUI)'
+      # A broken updater would strand everyone on the version that has it, so
+      # every build proves that an older Radar turns into this one.
+      - name: Update an older Radar to this build
+        env:
+          MAC_SIGN_IDENTITY: ${{ secrets.MAC_SIGN_IDENTITY }}
+        run: scripts/update-e2e.sh
+      - name: Collect the files
+        run: |
+          mkdir release
+          cp dist-release/*.dmg dist-release/*.exe dist-release/*-update.zip dist-release/update.json dist-release/SHA256SUMS.txt release/
+      - name: Hand the files over
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release
+          if-no-files-found: error
+          retention-days: 3
+      - name: Remove the signing keychain and key
+        if: always()
+        run: |
+          if [ -n "${MAC_SIGN_KEYCHAIN:-}" ]; then security delete-keychain "$MAC_SIGN_KEYCHAIN" || true; fi
+          rm -f "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/cert.p12"
+
+  publish:
+    needs: build
+    if: inputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read # the files of this run
+    steps:
+      - name: Get the files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" -R "$PUBLIC_REPO" -n release -D release
+      - name: Publish on ${{ env.PUBLIC_REPO }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          cd release
+          shasum -a 256 -c SHA256SUMS.txt
+          {
+            echo "Radar $VERSION."
+            echo
+            for a in *.dmg *.exe; do
+              case "$a" in
+                *macos-universal.dmg) echo "- **$a**: macOS 12 or later, Apple silicon and Intel" ;;
+                *macos-arm64.dmg)     echo "- **$a**: macOS 12 or later, Apple silicon" ;;
+                *macos-amd64.dmg)     echo "- **$a**: macOS 12 or later, Intel" ;;
+                *windows-arm64.exe)   echo "- **$a**: Windows 10 or 11 (ARM64), preview" ;;
+                *windows-amd64.exe)   echo "- **$a**: Windows 10 or 11 (x64), preview" ;;
+              esac
+            done
+            echo
+            echo "Radar 0.1.5 and later update themselves; the \`-update.zip\` and \`update.json\` files are for that."
+            echo
+            echo "See the [README](https://github.com/$PUBLIC_REPO#readme) for setup."
+          } > notes.md
+          pre=""; [[ "$VERSION" == *-* ]] && pre="--prerelease"
+          if gh release view "$TAG" -R "$PUBLIC_REPO" >/dev/null 2>&1; then
+            echo "::error::release $TAG already exists on $PUBLIC_REPO; release a higher version"; exit 1
+          fi
+          gh release create "$TAG" -R "$PUBLIC_REPO" --title "Radar $VERSION" --notes-file notes.md $pre \
+            *.dmg *.exe *-update.zip update.json SHA256SUMS.txt
+          echo "::notice::https://github.com/$PUBLIC_REPO/releases/tag/$TAG"
