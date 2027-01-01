@@ -200,7 +200,7 @@ jobs:
           cd release
           shasum -a 256 -c SHA256SUMS.txt
           {
-            echo "Radar $VERSION."
+            echo "创作者中心 / Creator Center $VERSION (formerly Radar)."
             echo
             for a in *.dmg *.exe; do
               case "$a" in
@@ -212,7 +212,7 @@ jobs:
               esac
             done
             echo
-            echo "Radar 0.1.5 and later update themselves; the \`-update.zip\` and \`update.json\` files are for that."
+            echo "Versions 0.1.5 and later update themselves; the \`-update.zip\` and \`update.json\` files are for that."
             echo
             echo "See the [README](https://github.com/$PUBLIC_REPO#readme) for setup."
           } > notes.md
@@ -220,6 +220,6 @@ jobs:
           if gh release view "$TAG" -R "$PUBLIC_REPO" >/dev/null 2>&1; then
             echo "::error::release $TAG already exists on $PUBLIC_REPO; release a higher version"; exit 1
           fi
-          gh release create "$TAG" -R "$PUBLIC_REPO" --title "Radar $VERSION" --notes-file notes.md $pre \
+          gh release create "$TAG" -R "$PUBLIC_REPO" --title "创作者中心 Creator Center $VERSION" --notes-file notes.md $pre \
             *.dmg *.exe *-update.zip update.json SHA256SUMS.txt
           echo "::notice::https://github.com/$PUBLIC_REPO/releases/tag/$TAG"
